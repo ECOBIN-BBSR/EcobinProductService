@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -32,12 +34,14 @@ public class ProductController {
             ProductRequest request,
 
             @RequestPart("images")
-            List<MultipartFile> images
+            List<MultipartFile> images,
+
+            @AuthenticationPrincipal Jwt jwt
 
     ) throws IOException {
 
         // Placeholder for authenticated JWT user ID
-        int ownerId = 1;
+        int ownerId = Integer.parseInt(jwt.getSubject());
 
         Product product = productService.createProduct(
                 request,
