@@ -21,9 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -304,5 +302,26 @@ public class ProductService {
         productRepository.save(product);
 
         return mapToProductResponse(product);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductResponse> getProductsByIds(List<UUID> productIds) {
+
+        // Handle empty input
+        if (productIds == null || productIds.isEmpty()) {
+            return List.of();
+        }
+
+        // Remove duplicate IDs while preserving input order
+        Set<UUID> uniqueIds = new LinkedHashSet<>(productIds);
+
+        // Fetch all matching active products in one database query
+        List<Product> products =
+                productRepository.findAllByIdsWithImages(uniqueIds);
+
+        // Reuse existing mapping to generate complete DTOs and image URLs
+        return products.stream()
+                .map(this::mapToProductResponse)
+                .toList();
     }
 }

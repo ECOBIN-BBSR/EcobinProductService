@@ -1,9 +1,6 @@
 package com.ecobin.product_service.controller;
 
-import com.ecobin.product_service.dto.ProductRequest;
-import com.ecobin.product_service.dto.ProductResponse;
-import com.ecobin.product_service.dto.UpdateProductRequest;
-import com.ecobin.product_service.dto.UpdateProductStatusRequest;
+import com.ecobin.product_service.dto.*;
 import com.ecobin.product_service.entity.Product;
 import com.ecobin.product_service.enums.ProductCategory;
 import com.ecobin.product_service.service.ProductService;
@@ -126,5 +123,15 @@ public class ProductController {
         productService.softDeleteProduct(id, ownerId);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/by-ids")
+    public ResponseEntity<List<ProductResponse>> getProductsByIds(
+            @Valid @RequestBody ProductIdsRequest request
+    ) {
+
+        return ResponseEntity.ok(
+                productService.getProductsByIds(request.productIds())
+        );
     }
 }

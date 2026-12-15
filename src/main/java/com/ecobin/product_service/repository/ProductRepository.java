@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.List;
@@ -46,4 +47,16 @@ public interface ProductRepository
     WHERE p.active = true
 """)
     List<Product> findAllActiveWithImages();
+
+
+    @Query("""
+    SELECT DISTINCT p
+    FROM Product p
+    LEFT JOIN FETCH p.images
+    WHERE p.id IN :productIds
+    AND p.active = true
+""")
+    List<Product> findAllByIdsWithImages(
+            @Param("productIds") Collection<UUID> productIds
+    );
 }
