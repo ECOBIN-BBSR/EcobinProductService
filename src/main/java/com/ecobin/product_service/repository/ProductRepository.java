@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.List;
 
@@ -29,4 +30,20 @@ public interface ProductRepository
     List<Product> findByStatus(String status);
 
     Product getProductById(UUID id);
+
+    List<Product> findAllByActiveTrue();
+
+    Optional<Product> findByIdAndActiveTrue(UUID id);
+
+    List<Product> findByCategoryAndActiveTrue(ProductCategory category);
+
+    List<Product> findByOwnerIdAndActiveTrue(int ownerId);
+
+    @Query("""
+    SELECT DISTINCT p
+    FROM Product p
+    LEFT JOIN FETCH p.images
+    WHERE p.active = true
+""")
+    List<Product> findAllActiveWithImages();
 }

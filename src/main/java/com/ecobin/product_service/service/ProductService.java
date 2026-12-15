@@ -1,6 +1,9 @@
+
 package com.ecobin.product_service.service;
+
 import com.ecobin.product_service.dto.ProductRequest;
 import com.ecobin.product_service.dto.ProductResponse;
+import com.ecobin.product_service.dto.UpdateProductRequest;
 import com.ecobin.product_service.entity.Product;
 import com.ecobin.product_service.entity.ProductImage;
 import com.ecobin.product_service.enums.ProductCategory;
@@ -8,10 +11,14 @@ import com.ecobin.product_service.enums.ProductStatus;
 import com.ecobin.product_service.repository.ProductImageRepository;
 import com.ecobin.product_service.repository.ProductRepository;
 import com.ecobin.product_service.storage.ObjectStorageService;
+
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -26,6 +33,8 @@ public class ProductService {
     private final ProductImageRepository imageRepository;
     private final ObjectStorageService storageService;
     private final ProductImageService productImageService;
+
+    // CREATE PRODUCT
 
     @Transactional
     public Product createProduct(
@@ -45,8 +54,8 @@ public class ProductService {
         product.setOwnerId(ownerId);
         product.setStatus(ProductStatus.AVAILABLE);
         product.setBidDeadline(request.bidDeadline());
+        product.setActive(true);
 
-        // Save first to obtain the product ID
         product = productRepository.save(product);
 
         List<String> uploadedKeys = new ArrayList<>();
@@ -54,8 +63,6 @@ public class ProductService {
         try {
 
             for (MultipartFile file : files) {
-
-//                validateImage(file);
 
                 String extension = productImageService.getExtension(file);
 
@@ -86,7 +93,6 @@ public class ProductService {
 
         } catch (Exception exception) {
 
-            // Compensate for uploaded files if DB operation fails
             for (String key : uploadedKeys) {
                 try {
                     storageService.delete(key);
@@ -101,25 +107,36 @@ public class ProductService {
         }
     }
 
+    // GET PRODUCT BY ID
+
     @Transactional(readOnly = true)
     public ProductResponse getProductById(UUID id) {
 
-        Product product = productRepository.findById(id)
+        Product product = productRepository
+                .findByIdAndActiveTrue(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Product not found"));
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Product not found"
+                        ));
 
         return mapToProductResponse(product);
     }
 
+    // GET ALL ACTIVE PRODUCTS
+
     @Transactional(readOnly = true)
     public List<ProductResponse> getAllProducts() {
 
-        List<Product> products = productRepository.findAllWithImages();
+        List<Product> products =
+                productRepository.findAllActiveWithImages();
 
         return products.stream()
                 .map(this::mapToProductResponse)
                 .toList();
     }
+
+    // MAP ENTITY TO RESPONSE
 
     private ProductResponse mapToProductResponse(Product product) {
 
@@ -146,33 +163,141 @@ public class ProductService {
         );
     }
 
+    // GET PRODUCTS BY CATEGORY
+
     @Transactional(readOnly = true)
-    public List<ProductResponse> getProductsByCategory(ProductCategory category) {
+    public List<ProductResponse> getProductsByCategory(
+            ProductCategory category) {
 
-        List<Product> products = productRepository.findByCategory(category);
-
-        return products.stream()
+        return productRepository
+                .findByCategoryAndActiveTrue(category)
+                .stream()
                 .map(this::mapToProductResponse)
                 .toList();
     }
+
+    // GET PRODUCTS BY OWNER
 
     @Transactional(readOnly = true)
     public List<ProductResponse> getProductsByOwnerId(int ownerId) {
 
-        List<Product> products = productRepository.findByOwnerId(ownerId);
-
-        return products.stream()
+        return productRepository
+                .findByOwnerIdAndActiveTrue(ownerId)
+                .stream()
                 .map(this::mapToProductResponse)
                 .toList();
     }
 
+    // UPDATE PRODUCT DETAILS
+
+    @Transactional
+    public ProductResponse updateProduct(
+            UUID productId,
+            int ownerId,
+            UpdateProductRequest request) {
+
+        Product product = productRepository
+                .findByIdAndActiveTrue(productId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Product not found"
+                        ));
+
+        if (product.getOwnerId() != ownerId) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You are not authorized to edit this product"
+            );
+        }
+
+        // Prevent editing sold products
+        if (product.getStatus() == ProductStatus.SOLD) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Sold products cannot be edited"
+            );
+        }
+
+        if (request.name() != null) {
+            product.setName(request.name());
+        }
+
+        if (request.description() != null) {
+            product.setDescription(request.description());
+        }
+
+        if (request.category() != null) {
+            product.setCategory(request.category());
+        }
+
+        if (request.quantity() != null) {
+            product.setQuantity(request.quantity());
+        }
+
+        if (request.brand() != null) {
+            product.setBrand(request.brand());
+        }
+
+        if (request.model() != null) {
+            product.setModel(request.model());
+        }
+
+        if (request.condition() != null) {
+            product.setCondition(request.condition());
+        }
+
+        productRepository.save(product);
+
+        return mapToProductResponse(product);
+    }
+
+    // SOFT DELETE PRODUCT
+
+    @Transactional
+    public void softDeleteProduct(UUID productId, int ownerId) {
+
+        Product product = productRepository
+                .findByIdAndActiveTrue(productId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Product not found"
+                        ));
+
+        if (product.getOwnerId() != ownerId) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You are not authorized to delete this product"
+            );
+        }
+
+        if (product.getStatus() == ProductStatus.SOLD) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Sold products cannot be deleted"
+            );
+        }
+
+        product.setActive(false);
+
+        productRepository.save(product);
+    }
+
+    // UPDATE PRODUCT STATUS
+
     @Transactional
     public ProductResponse updateProductStatus(
             UUID productId,
-            ProductStatus status
-    ) {
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+            ProductStatus status) {
+
+        Product product = productRepository
+                .findByIdAndActiveTrue(productId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Product not found"
+                        ));
 
         product.setStatus(status);
 
@@ -181,5 +306,3 @@ public class ProductService {
         return mapToProductResponse(product);
     }
 }
-
-

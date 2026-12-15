@@ -2,6 +2,7 @@ package com.ecobin.product_service.controller;
 
 import com.ecobin.product_service.dto.ProductRequest;
 import com.ecobin.product_service.dto.ProductResponse;
+import com.ecobin.product_service.dto.UpdateProductRequest;
 import com.ecobin.product_service.dto.UpdateProductStatusRequest;
 import com.ecobin.product_service.entity.Product;
 import com.ecobin.product_service.enums.ProductCategory;
@@ -98,5 +99,32 @@ public class ProductController {
         return ResponseEntity.ok(
                 productService.updateProductStatus(id, request.status())
         );
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<ProductResponse> updateProduct(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateProductRequest request,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+
+        int ownerId = Integer.parseInt(jwt.getSubject());
+
+        return ResponseEntity.ok(
+                productService.updateProduct(id, ownerId, request)
+        );
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteProduct(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+
+        int ownerId = Integer.parseInt(jwt.getSubject());
+
+        productService.softDeleteProduct(id, ownerId);
+
+        return ResponseEntity.noContent().build();
     }
 }

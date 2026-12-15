@@ -42,6 +42,9 @@ public class Product {
 
     private int ownerId;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ProductStatus status;
@@ -63,6 +66,7 @@ public class Product {
     public void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = createdAt;
+        active = true;
     }
 
     @PreUpdate
