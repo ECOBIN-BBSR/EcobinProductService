@@ -1,8 +1,9 @@
 package com.ecobin.product_service.dto;
 
-import com.ecobin.product_service.enums.ProductCategory;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+
+import java.util.UUID;
 
 public record UpdateProductRequest(
 
@@ -12,7 +13,7 @@ public record UpdateProductRequest(
         @Size(max = 5000)
         String description,
 
-        ProductCategory category,
+        UUID categoryId,
 
         @Min(1)
         Integer quantity,

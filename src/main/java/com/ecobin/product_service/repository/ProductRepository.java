@@ -1,7 +1,6 @@
 package com.ecobin.product_service.repository;
 
 import com.ecobin.product_service.entity.Product;
-import com.ecobin.product_service.enums.ProductCategory;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -15,18 +14,15 @@ import java.util.List;
 public interface ProductRepository
         extends JpaRepository<Product, UUID> {
 
-    @EntityGraph(attributePaths = "images")
+    @EntityGraph(attributePaths = {"images", "category"})
     @Query("SELECT DISTINCT p FROM Product p")
     List<Product> findAllWithImages();
 
-    @EntityGraph(attributePaths = "images")
+    @EntityGraph(attributePaths = {"images", "category"})
     List<Product> findByOwnerId(int ownerId);
 
-    @EntityGraph(attributePaths = "images")
-    @Query("SELECT DISTINCT p FROM Product p WHERE p.category = :category")
-    List<Product> findByCategory(
-            @Param("category") ProductCategory category
-    );
+    @EntityGraph(attributePaths = {"images", "category"})
+    List<Product> findByCategory_Id(UUID categoryId);
 
     List<Product> findByStatus(String status);
 
@@ -34,16 +30,22 @@ public interface ProductRepository
 
     List<Product> findAllByActiveTrue();
 
+    @EntityGraph(attributePaths = {"images", "category"})
     Optional<Product> findByIdAndActiveTrue(UUID id);
 
-    List<Product> findByCategoryAndActiveTrue(ProductCategory category);
+    @EntityGraph(attributePaths = {"images", "category"})
+    List<Product> findByCategory_IdAndActiveTrue(UUID categoryId);
 
+    boolean existsByCategory_Id(UUID categoryId);
+
+    @EntityGraph(attributePaths = {"images", "category"})
     List<Product> findByOwnerIdAndActiveTrue(int ownerId);
 
     @Query("""
     SELECT DISTINCT p
     FROM Product p
     LEFT JOIN FETCH p.images
+    LEFT JOIN FETCH p.category
     WHERE p.active = true
 """)
     List<Product> findAllActiveWithImages();
@@ -53,6 +55,7 @@ public interface ProductRepository
     SELECT DISTINCT p
     FROM Product p
     LEFT JOIN FETCH p.images
+    LEFT JOIN FETCH p.category
     WHERE p.id IN :productIds
     AND p.active = true
 """)

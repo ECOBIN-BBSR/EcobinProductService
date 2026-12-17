@@ -1,6 +1,5 @@
 package com.ecobin.product_service.entity;
 
-import com.ecobin.product_service.enums.ProductCategory;
 import com.ecobin.product_service.enums.ProductStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -28,8 +27,8 @@ public class Product {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id", nullable = false)
     private ProductCategory category;
 
     private String brand;

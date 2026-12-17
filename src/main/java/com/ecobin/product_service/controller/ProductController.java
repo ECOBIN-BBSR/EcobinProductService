@@ -1,8 +1,6 @@
 package com.ecobin.product_service.controller;
 
 import com.ecobin.product_service.dto.*;
-import com.ecobin.product_service.entity.Product;
-import com.ecobin.product_service.enums.ProductCategory;
 import com.ecobin.product_service.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +24,7 @@ public class ProductController {
     private final ProductService productService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> createProduct(
+    public ResponseEntity<ProductResponse> createProduct(
 
             @Valid @RequestPart("product")
             ProductRequest request,
@@ -41,7 +39,7 @@ public class ProductController {
         // Placeholder for authenticated JWT user ID
         int ownerId = Integer.parseInt(jwt.getSubject());
 
-        Product product = productService.createProduct(
+        ProductResponse product = productService.createProduct(
                 request,
                 images,
                 ownerId
@@ -70,12 +68,12 @@ public class ProductController {
         );
     }
 
-    @GetMapping("/category/{category}")
+    @GetMapping("/category/{categoryId}")
     public ResponseEntity<List<ProductResponse>> getProductsByCategory(
-            @PathVariable ProductCategory category) {
+            @PathVariable UUID categoryId) {
 
         return ResponseEntity.ok(
-                productService.getProductsByCategory(category)
+                productService.getProductsByCategory(categoryId)
         );
     }
 
