@@ -58,6 +58,8 @@ public class ProductService {
         product.setCondition(request.condition());
         product.setQuantity(request.quantity());
         product.setOwnerId(ownerId);
+        product.setAskingPrice(request.askingPrice());
+        product.setWeight(request.weight());
         product.setStatus(ProductStatus.AVAILABLE);
         product.setBidDeadline(request.bidDeadline());
         product.setActive(true);
@@ -158,6 +160,8 @@ public class ProductService {
                 product.getName(),
                 product.getDescription(),
                 product.getCategory().getId(),
+                product.getAskingPrice(),
+                product.getWeight(),
                 product.getCategory().getName(),
                 product.getBrand(),
                 product.getModel(),
@@ -212,12 +216,6 @@ public class ProductService {
                                 "Product not found"
                         ));
 
-        if (product.getOwnerId() != ownerId) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "You are not authorized to edit this product"
-            );
-        }
 
         // Prevent editing sold products
         if (product.getStatus() == ProductStatus.SOLD) {
@@ -277,13 +275,6 @@ public class ProductService {
                                 HttpStatus.NOT_FOUND,
                                 "Product not found"
                         ));
-
-        if (product.getOwnerId() != ownerId) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "You are not authorized to delete this product"
-            );
-        }
 
         if (product.getStatus() == ProductStatus.SOLD) {
             throw new ResponseStatusException(
