@@ -20,7 +20,7 @@ public class CorsConfig {
                         .allowedOrigins(
                                 "http://localhost:5173",
                                 "http://localhost:3000",
-                                "https://ecobinui.onrender.com/" 
+                                "https://ecobinui.onrender.com" 
                         )
                         .allowedMethods(
                                 "GET",
