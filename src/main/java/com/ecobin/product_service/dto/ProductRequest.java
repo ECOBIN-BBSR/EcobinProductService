@@ -1,22 +1,27 @@
 package com.ecobin.product_service.dto;
 
-import com.ecobin.product_service.enums.ProductCategory;
 import jakarta.validation.constraints.*;
-import org.springframework.cglib.core.Local;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public record ProductRequest(
 
         @NotBlank
         String name,
 
+        @DecimalMin("0.01")
+        BigDecimal askingPrice,
+
+        @DecimalMin("0.001")
+        BigDecimal weight,
+
         @NotBlank
         String description,
 
         @NotNull
-        ProductCategory category,
+        UUID categoryId,
 
         String brand,
 

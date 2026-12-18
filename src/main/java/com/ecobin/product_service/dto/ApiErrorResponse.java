@@ -7,7 +7,7 @@ public record ApiErrorResponse(
         LocalDateTime timestamp,
         int status,
         String error,
-        String mesage,
+        String message,
         String path,
         Map<String,String> validationError
 ) {

@@ -5,9 +5,11 @@ import com.ecobin.product_service.dto.ProductRequest;
 import com.ecobin.product_service.dto.ProductResponse;
 import com.ecobin.product_service.dto.UpdateProductRequest;
 import com.ecobin.product_service.entity.Product;
+import com.ecobin.product_service.entity.ProductCategory;
 import com.ecobin.product_service.entity.ProductImage;
-import com.ecobin.product_service.enums.ProductCategory;
 import com.ecobin.product_service.enums.ProductStatus;
+import com.ecobin.product_service.exception.ResourceNotFoundException;
+import com.ecobin.product_service.repository.ProductCategoryRepository;
 import com.ecobin.product_service.repository.ProductImageRepository;
 import com.ecobin.product_service.repository.ProductRepository;
 import com.ecobin.product_service.storage.ObjectStorageService;
@@ -28,6 +30,7 @@ import java.util.*;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final ProductCategoryRepository categoryRepository;
     private final ProductImageRepository imageRepository;
     private final ObjectStorageService storageService;
     private final ProductImageService productImageService;
@@ -35,21 +38,28 @@ public class ProductService {
     // CREATE PRODUCT
 
     @Transactional
-    public Product createProduct(
+    public ProductResponse createProduct(
             ProductRequest request,
             List<MultipartFile> files,
             int ownerId) throws IOException {
+
+        ProductCategory category = categoryRepository.findById(request.categoryId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Product category not found")
+                );
 
         Product product = new Product();
 
         product.setName(request.name());
         product.setDescription(request.description());
-        product.setCategory(request.category());
+        product.setCategory(category);
         product.setBrand(request.brand());
         product.setModel(request.model());
         product.setCondition(request.condition());
         product.setQuantity(request.quantity());
         product.setOwnerId(ownerId);
+        product.setAskingPrice(request.askingPrice());
+        product.setWeight(request.weight());
         product.setStatus(ProductStatus.AVAILABLE);
         product.setBidDeadline(request.bidDeadline());
         product.setActive(true);
@@ -84,10 +94,11 @@ public class ProductService {
                 image.setOriginalFilename(file.getOriginalFilename());
                 image.setContentType(file.getContentType());
 
+                product.getImages().add(image);
                 imageRepository.save(image);
             }
 
-            return product;
+            return mapToProductResponse(product);
 
         } catch (Exception exception) {
 
@@ -148,7 +159,10 @@ public class ProductService {
                 product.getId(),
                 product.getName(),
                 product.getDescription(),
-                product.getCategory(),
+                product.getCategory().getId(),
+                product.getAskingPrice(),
+                product.getWeight(),
+                product.getCategory().getName(),
                 product.getBrand(),
                 product.getModel(),
                 product.getCondition(),
@@ -165,10 +179,10 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public List<ProductResponse> getProductsByCategory(
-            ProductCategory category) {
+            UUID categoryId) {
 
         return productRepository
-                .findByCategoryAndActiveTrue(category)
+                .findByCategory_IdAndActiveTrue(categoryId)
                 .stream()
                 .map(this::mapToProductResponse)
                 .toList();
@@ -202,12 +216,6 @@ public class ProductService {
                                 "Product not found"
                         ));
 
-        if (product.getOwnerId() != ownerId) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "You are not authorized to edit this product"
-            );
-        }
 
         // Prevent editing sold products
         if (product.getStatus() == ProductStatus.SOLD) {
@@ -225,8 +233,13 @@ public class ProductService {
             product.setDescription(request.description());
         }
 
-        if (request.category() != null) {
-            product.setCategory(request.category());
+        if (request.categoryId() != null) {
+            ProductCategory category = categoryRepository
+                    .findById(request.categoryId())
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException("Product category not found")
+                    );
+            product.setCategory(category);
         }
 
         if (request.quantity() != null) {
@@ -262,13 +275,6 @@ public class ProductService {
                                 HttpStatus.NOT_FOUND,
                                 "Product not found"
                         ));
-
-        if (product.getOwnerId() != ownerId) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "You are not authorized to delete this product"
-            );
-        }
 
         if (product.getStatus() == ProductStatus.SOLD) {
             throw new ResponseStatusException(
